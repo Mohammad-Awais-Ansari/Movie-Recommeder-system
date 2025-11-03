@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>🎬 Movie Recommendation System</title>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: white;
+      font-family: 'Poppins', sans-serif;
+      text-align: center;
+    }
+    h1 {
+      color: #c084fc;
+      margin-top: 30px;
+    }
+    input[type=text] {
+      width: 400px;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      font-size: 16px;
+      outline: none;
+    }
+    button {
+      background: #6366f1;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background: #4f46e5;
+    }
+    ul.suggestions {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      width: 420px;
+      margin: 0 auto;
+      text-align: left;
+      position: absolute;
+      background: #1e293b;
+      border-radius: 8px;
+      max-height: 200px;
+      overflow-y: auto;
+      z-index: 10;
+    }
+    ul.suggestions li {
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    ul.suggestions li:hover {
+      background: #334155;
+    }
+    .movies {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 25px;
+      margin-top: 30px;
+    }
+    .movie {
+      background: #1e293b;
+      padding: 15px;
+      border-radius: 12px;
+      width: 200px;
+      transition: 0.3s;
+    }
+    .movie:hover {
+      transform: scale(1.05);
+    }
+    .movie img {
+      width: 100%;
+      height: 300px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+    .movie p {
+      margin-top: 10px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>🎬 Movie Recommendation System</h1>
+
+  <div style="position:relative;display:inline-block;">
+    <input type="text" id="movieInput" placeholder="Type movie name...">
+    <ul class="suggestions" id="suggestions"></ul>
+  </div>
+
+  <button onclick="getRecommendations()">Recommend</button>
+
+  <div class="movies" id="results"></div>
+
+  <script>
+    const input = document.getElementById("movieInput");
+    const suggestionsBox = document.getElementById("suggestions");
+    let selectedMovie = "";
+
+    // 🔍 Auto-suggestion system
+    input.addEventListener("input", async () => {
+      const q = input.value.trim();
+      if (q.length < 2) { suggestionsBox.innerHTML = ""; return; }
+
+      const res = await fetch(`/suggest?q=${q}`);
+      const data = await res.json();
+
+      suggestionsBox.innerHTML = "";
+      data.forEach(title => {
+        const li = document.createElement("li");
+        li.textContent = title;
+        li.onclick = () => {
+          input.value = title;
+          selectedMovie = title;
+          suggestionsBox.innerHTML = "";
+        };
+        suggestionsBox.appendChild(li);
+      });
+    });
+
+    // 🎥 Get recommendations
+    async function getRecommendations() {
+      const movie = input.value.trim();
+      if (!movie) { alert("Enter a movie name!"); return; }
+
+      const formData = new FormData();
+      formData.append("movie", movie);
+
+      const res = await fetch("/recommend", { method: "POST", body: formData });
+      const data = await res.json();
+
+      const container = document.getElementById("results");
+      container.innerHTML = "";
+
+      data.forEach(m => {
+        const div = document.createElement("div");
+        div.classList.add("movie");
+
+        // ✅ Use Flask static path for posters
+        div.innerHTML = `
+          <img src="${m.poster}" alt="${m.title}">
+          <p>${m.title}</p>
+        `;
+
+        container.appendChild(div);
+      });
+
+      if (data.length === 0)
+        container.innerHTML = "<p>No results found 😕</p>";
+    }
+  </script>
+</body>
+</html>
